@@ -27,3 +27,13 @@ def test_helpers_can_read_configs():
 
     assert gha_versions
     assert tox_versions
+
+
+def test_python_310_in_ci_configs():
+    # Additional self-check test: ensure Python 3.10 is explicitly
+    # present in both tox and GitHub Actions configurations.
+    gha_versions = read_github_actions_versions()
+    tox_versions = read_tox_versions()
+
+    assert "3.10" in gha_versions
+    assert "3.10" in tox_versions
