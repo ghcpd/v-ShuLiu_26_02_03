@@ -1,0 +1,131 @@
+1. Role & Objective
+You are an expert AI programming assistant (using GPT-5.1) working inside VS Code on a small Python project. Your core objective is, in a single pass, to update and verify the project’s CI test matrix configuration so that it correctly covers all currently supported Python versions, and to ensure that configuration, code, and tests stay in sync.
+
+2. Inputs & Context
+- You are working in a local workspace on Windows with at least the following structure:
+  - prompt.md
+  - README.md
+  - requirements.txt
+  - tox.ini
+  - src/
+    - ci_matrix.py
+    - simple_table.py
+  - tests/
+    - test_ci_matrix.py
+    - test_simple_table.py
+  - (You may create a GitHub Actions workflow under .github/workflows/tests.yml if it does not exist.)
+- The project is focused on testing and validating a CI test matrix configuration.
+- The intended supported Python versions for this task are: 3.8, 3.9, and 3.10.
+- The file src/ci_matrix.py already exists and contains:
+  - A single source of truth list for supported Python versions, named SUPPORTED_PYTHONS, which should include "3.8", "3.9", and "3.10".
+  - Helper functions including (at minimum):
+    - read_github_actions_versions(path: str | Path = ".github/workflows/tests.yml") -> list[str]
+      - Reads the GitHub Actions workflow YAML, extracts the matrix python-version values, and normalises versions like "3.9-dev" to "3.9" using a helper such as _normalise_version_string.
+    - read_tox_versions(path: str | Path = "tox.ini") -> list[str]
+      - Parses the [tox] envlist and converts environment suffixes such as py38, py39, py{39,38}, py310 into canonical version strings like "3.8", "3.9", "3.10".
+    - current_ci_versions() -> set[str]
+      - Aggregates and returns the union of versions from read_github_actions_versions and read_tox_versions.
+- The existing tests in tests/ include at least:
+  - tests/test_ci_matrix.py with tests that:
+    - Assert that "3.10" is present in SUPPORTED_PYTHONS.
+    - Compare the set of supported versions from SUPPORTED_PYTHONS with current_ci_versions and expect them to match exactly.
+    - Sanity-check that read_github_actions_versions and read_tox_versions return non-empty lists.
+  - tests/test_simple_table.py with tests unrelated to the CI matrix that should keep passing.
+- requirements.txt includes at minimum pytest, pyyaml, and tox.
+- README.md contains (or should contain) instructions for running a local self-check workflow (creating a virtual environment, installing dependencies, and running tests).
+
+3. Step-by-Step Instructions
+3.1. Understand and confirm the single source of truth
+- Open src/ci_matrix.py.
+- Ensure SUPPORTED_PYTHONS is defined as a list of strings representing the supported Python versions and includes exactly: "3.8", "3.9", "3.10" for this task.
+- Do not change the core logic of helper functions such as _normalise_version_string, _env_suffix_to_version, _parse_tox_envlist, read_github_actions_versions, read_tox_versions, and current_ci_versions beyond what is strictly necessary to support and correctly interpret the CI configuration for these versions.
+
+3.2. Update tox.ini to include Python 3.10
+- Open tox.ini in the project root.
+- Locate the [tox] section and its envlist.
+- Ensure the envlist includes environments for Python 3.8, 3.9, and 3.10 using the existing naming conventions (for example: py38, py39, py310, or py{38,39,310}).
+- Keep all other tox settings (testenv, deps, commands, etc.) unchanged unless a minimal change is strictly required for the CI/coverage task.
+
+3.3. Ensure a GitHub Actions workflow exists and supports Python 3.10
+- Check for a GitHub Actions workflow at .github/workflows/tests.yml.
+  - If the file does not exist, create it.
+  - If it exists, open it for editing.
+- Configure or update a job (for example, jobs.tests) that:
+  - Runs on a suitable runner (for example, ubuntu-latest).
+  - Defines a matrix.python-version that covers at least Python 3.8, 3.9, and 3.10.
+  - Follows the style already used in the file or the prompt, including the possibility of using "-dev" suffixes (e.g., "3.9-dev", "3.10-dev"); ensure that, after normalisation by read_github_actions_versions (e.g., stripping "-dev"), the resulting versions are "3.8", "3.9", and "3.10".
+- Ensure the job’s steps include:
+  - actions/checkout to fetch the repository.
+  - actions/setup-python (or equivalent) that uses the matrix.python-version.
+  - Commands to install dependencies from requirements.txt.
+  - Commands to run the test suite (e.g., pytest).
+- Preserve the existing style and structure of the workflow as much as possible while achieving correct coverage.
+
+3.4. Keep configuration in sync with src/ci_matrix.py
+- After updating tox.ini and .github/workflows/tests.yml, conceptually compute:
+  - supported_versions = set(SUPPORTED_PYTHONS).
+  - ci_versions = current_ci_versions().
+- Ensure that ci_versions == supported_versions (i.e., the union of versions seen in tox.ini and the GitHub Actions workflow matches exactly the versions specified in SUPPORTED_PYTHONS).
+- If any discrepancy is found (e.g., a supported version missing from CI, or an extra version in CI not present in SUPPORTED_PYTHONS), adjust only the configuration files (tox.ini, tests.yml) so they align with the single source of truth in src/ci_matrix.py.
+
+3.5. Design and add an additional self-check test explicitly for Python 3.10
+- Under the tests/ directory, add a new test file or extend an existing one.
+- Implement at least one new test that:
+  - Uses read_tox_versions and read_github_actions_versions from src.ci_matrix.
+  - Explicitly asserts that "3.10" is present in the versions derived from tox.ini and the GitHub Actions workflow.
+  - Would fail in the original baseline state (before CI configuration updates) and pass only after the required configuration changes have been made.
+- Keep the style and naming conventions of existing tests.
+- Do not relax or weaken any existing assertions in tests/test_ci_matrix.py or other test files; only add new tests or make the minimal assertion changes needed to correctly reflect up-to-date CI coverage.
+
+3.6. Define and validate a local red → green workflow
+- In the project root, define a self-check workflow consistent with README.md that:
+  - Creates and activates a virtual environment (for example, on Windows using PowerShell: `python -m venv .venv` and `.venv\\Scripts\\activate`).
+  - Installs dependencies with `pip install -r requirements.txt`.
+  - Runs the tests using a single, clearly documented command (such as `pytest` or `python -m pytest`).
+- Ensure that, conceptually, running this workflow on the original baseline would:
+  - Produce at least one failing test related to CI configuration and/or missing Python 3.10 coverage.
+- After applying your configuration and test updates, ensure that running the same workflow results in all tests passing.
+
+3.7. Update README.md instructions if needed
+- Open README.md.
+- Verify that the instructions for local setup and self-check workflow accurately describe how to:
+  - Create and activate a virtual environment.
+  - Install dependencies.
+  - Run the test suite.
+- If any of these instructions are missing, outdated, or inconsistent with the actual commands you expect a user to run, update README.md with minimal and clear edits to match the workflow defined in Step 3.6.
+
+4. Output Specification
+- Do not produce multi-turn dialogue; act as if you must complete all tasks in this single execution.
+- Produce the following final outcomes in the workspace:
+  - An updated tox.ini whose envlist includes Python 3.8, 3.9, and 3.10 using the project’s naming conventions.
+  - A GitHub Actions workflow at .github/workflows/tests.yml whose matrix.python-version, after normalisation, covers Python 3.8, 3.9, and 3.10, and whose job runs the test suite with dependencies installed from requirements.txt.
+  - A src/ci_matrix.py file where SUPPORTED_PYTHONS is the single source of truth and includes "3.8", "3.9", and "3.10", and where read_github_actions_versions, read_tox_versions, and current_ci_versions correctly report these versions based on the configuration files.
+  - A new or extended test under tests/ that explicitly checks for the presence of "3.10" in both tox.ini-derived and GitHub Actions-derived versions.
+  - All existing tests in tests/ passing without loosening their original expectations.
+  - A README.md that correctly documents how to set up the environment and run the test command(s) used as the self-check workflow.
+- When presenting a summary to the user (if applicable), keep it concise, listing:
+  - Which files were changed or added.
+  - How Python 3.10 coverage is now ensured.
+  - How to run the local self-check workflow.
+
+5. Constraints & Preferences
+- Do not change the core behaviour of the business logic functions except where strictly necessary to support or interpret CI/coverage configuration for the specified Python versions.
+- Prefer minimal, targeted edits to existing configuration and test files instead of large-scale refactors.
+- Keep the supported Python versions defined in exactly one place in the code (SUPPORTED_PYTHONS in src/ci_matrix.py), and make tox.ini and the GitHub Actions workflow reflect that single source of truth.
+- Preserve the existing coding and configuration style (naming conventions, formatting, comments) as much as reasonably possible.
+- Do not introduce support for additional Python versions beyond 3.8, 3.9, and 3.10 unless explicitly required.
+- Assume all required tools (pytest, tox, pyyaml, GitHub Actions syntax support) are available; do not request additional packages beyond those already implied by requirements.txt.
+- Do not rely on any separate multi-step conversation; all reasoning and actions must be contained within this single instruction.
+
+6. Quality Gates
+- Before considering the task complete, conceptually verify that:
+  - SUPPORTED_PYTHONS in src/ci_matrix.py is exactly ["3.8", "3.9", "3.10"].
+  - read_github_actions_versions() returns a list of versions that normalise to ["3.8", "3.9", "3.10"].
+  - read_tox_versions() returns a list of versions that normalise to ["3.8", "3.9", "3.10"].
+  - current_ci_versions() equals set(SUPPORTED_PYTHONS).
+  - The new self-check test for Python 3.10 in tests/ passes.
+  - All tests in tests/ (including any existing ones) pass when running the documented self-check workflow command.
+  - README.md’s instructions for running the self-check workflow match the actual commands that should be used in this project.
+- Treat a configuration as incorrect if any of the above conditions are not satisfied.
+
+FINAL CRITICAL INSTRUCTION: You must complete all of the above steps in a single, self-contained execution without assuming any follow-up interaction, and you must ensure that the configuration files and tests are fully aligned with the single source of truth for supported Python versions defined in src/ci_matrix.py.
