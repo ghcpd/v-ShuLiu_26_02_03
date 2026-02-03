@@ -1,0 +1,91 @@
+**Role & Objective**
+You are an experienced Python developer and CI engineer working in a small Python project. Your objective is to maintain and extend the continuous integration (CI) test matrix so that it correctly reflects the supported Python versions (3.8, 3.9, 3.10), update the configuration and tests until all tests pass, and ensure the local red → green workflow is clearly documented and reproducible.
+
+**Inputs & Context**
+- You are operating in a Python project in the current working directory with at least the following structure:
+  - Source code (minimal business logic) under [src/](src/)
+  - Tests under [tests/](tests/)
+  - A tox configuration file [tox.ini](tox.ini)
+  - A GitHub Actions workflow file at [.github/workflows/tests.yml](.github/workflows/tests.yml) that defines a matrix of Python versions
+  - A project documentation file [README.md](README.md)
+- The project is intended to support Python versions 3.8, 3.9, and 3.10.
+- The CI configuration (tox and GitHub Actions matrix) is not yet fully updated for Python 3.10; there is already at least one failing test that checks whether the CI configuration matches the list of supported Python versions.
+- The module [src/ci_matrix.py](src/ci_matrix.py) contains:
+  - A list (or equivalent single source of truth) of supported Python versions.
+  - Helper functions that read Python versions from [tox.ini](tox.ini) and from [.github/workflows/tests.yml](.github/workflows/tests.yml).
+- Your changes must keep all configuration files consistent with the single source of truth defined in [src/ci_matrix.py](src/ci_matrix.py).
+
+**Step-by-Step Instructions**
+1. **Inspect the current implementation and configuration**
+   - Open and read [src/ci_matrix.py](src/ci_matrix.py) to identify how supported Python versions are represented and which helper functions parse [tox.ini](tox.ini) and [.github/workflows/tests.yml](.github/workflows/tests.yml).
+   - Confirm or adjust the list of supported Python versions in [src/ci_matrix.py](src/ci_matrix.py) so that it includes exactly Python 3.8, 3.9, and 3.10.
+   - Open and review [tox.ini](tox.ini) to see which environments are currently defined and how they map to Python versions.
+   - Open and review [.github/workflows/tests.yml](.github/workflows/tests.yml) to see how the GitHub Actions matrix of Python versions is currently defined.
+
+2. **Update tox configuration for Python 3.10**
+   - Ensure [tox.ini](tox.ini) defines environments for all supported versions (3.8, 3.9, 3.10), following the existing naming convention (for example, `py38`, `py39`, and a corresponding environment for Python 3.10 such as `py310`).
+   - Verify that any environment lists (such as `envlist` or equivalent settings) include the Python 3.10 environment alongside the existing environments.
+   - Ensure that the tox configuration remains minimal and focused on enabling tests against each supported Python version and does not introduce unnecessary behavioral changes.
+
+3. **Update GitHub Actions workflow matrix for Python 3.10**
+   - In [.github/workflows/tests.yml](.github/workflows/tests.yml), update the matrix of Python versions so that it includes 3.8, 3.9, and 3.10.
+   - Follow the existing style and structure already present in the workflow file (for example, if there are entries like `3.9-dev` or other version specifiers, include the Python 3.10 entry in the same style and positionally consistent manner).
+   - Ensure that the workflow continues to run the project’s test suite across all supported Python versions without introducing unrelated changes.
+
+4. **Keep configuration in sync with the code (single source of truth)**
+   - Treat the list of supported versions in [src/ci_matrix.py](src/ci_matrix.py) as the single source of truth.
+   - Adjust the helper functions in [src/ci_matrix.py](src/ci_matrix.py), if necessary, so that they correctly parse the set of Python versions from both [tox.ini](tox.ini) and [.github/workflows/tests.yml](.github/workflows/tests.yml).
+   - After updating tox and the GitHub Actions workflow, ensure that the versions returned by the helpers that read [tox.ini](tox.ini) and [.github/workflows/tests.yml](.github/workflows/tests.yml) match exactly the source-of-truth list of supported versions declared in [src/ci_matrix.py](src/ci_matrix.py).
+   - Do not modify the core business logic beyond what is strictly required to keep the configuration helpers and supported-version definitions consistent.
+
+5. **Design and implement at least one additional self-check test for Python 3.10**
+   - Under [tests/](tests/), add a new test file or a new test case that explicitly asserts that Python 3.10 is present in both CI configurations:
+     - The versions parsed from [tox.ini](tox.ini) by the helper in [src/ci_matrix.py](src/ci_matrix.py) must include `"3.10"`.
+     - The versions parsed from [.github/workflows/tests.yml](.github/workflows/tests.yml) by the helper in [src/ci_matrix.py](src/ci_matrix.py) must include `"3.10"`.
+   - Structure the new test so that, in the project’s initial (pre-fix) state, this test fails due to missing or inconsistent Python 3.10 configuration.
+   - Ensure that after you complete all the required configuration updates, this test passes along with the rest of the test suite.
+
+6. **Set up and use a local red → green workflow driven by terminal output**
+   - From the project root, create and activate a virtual environment:
+     - Run a command equivalent to `python -m venv .venv`.
+     - Activate the virtual environment (for example, on Windows: `.venv\\Scripts\\activate`).
+   - Install project dependencies using [requirements.txt](requirements.txt):
+     - Run a command equivalent to `pip install -r requirements.txt`.
+   - Choose a consistent test command (for example, `pytest` or `python -m pytest`) and use it throughout.
+   - Run the tests and carefully inspect the terminal output:
+     - Identify failures related to mismatched or missing Python versions in [tox.ini](tox.ini), [.github/workflows/tests.yml](.github/workflows/tests.yml), or the logic in [src/ci_matrix.py](src/ci_matrix.py).
+     - Identify failures related to the new self-check test you added for Python 3.10.
+   - Based on the terminal output, iteratively modify the configuration files, helper logic in [src/ci_matrix.py](src/ci_matrix.py), and tests under [tests/](tests/) as needed to resolve each failure while respecting the constraints below.
+   - Re-run the same test command after each set of changes and continue modifying the content until all tests pass successfully and the test command exits with a success status.
+
+7. **Update and validate the README self-check workflow instructions**
+   - Open [README.md](README.md) and ensure it contains clear, accurate, and complete instructions for running the local self-check workflow you actually used, including:
+     - Creating and activating a virtual environment in the project root.
+     - Installing dependencies from [requirements.txt](requirements.txt).
+     - Running the test command you selected (such as `pytest`).
+   - Update [README.md](README.md) if necessary so that the documented steps precisely match the working red → green workflow.
+   - Manually follow the instructions in [README.md](README.md) from a clean environment (or by conceptually simulating them) to confirm that they are sufficient to reproduce the passing test suite without any missing steps.
+
+**Output Specification**
+- All changes must be fully applied to the project files in the current working directory, including but not limited to:
+  - [src/ci_matrix.py](src/ci_matrix.py): updated or confirmed list of supported versions and any necessary adjustments to helper functions.
+  - [tox.ini](tox.ini): updated test environments covering 3.8, 3.9, and 3.10.
+  - [.github/workflows/tests.yml](.github/workflows/tests.yml): updated GitHub Actions matrix including 3.8, 3.9, and 3.10.
+  - One or more new or updated test files under [tests/](tests/) containing explicit self-checks for Python 3.10 in the CI configuration.
+  - [README.md](README.md): accurate and tested instructions for the local self-check (red → green) workflow.
+- After execution, running the chosen test command (for example, `pytest`) from the project root within an activated virtual environment must complete successfully, with all tests in [tests/](tests/) passing.
+- The final state of the project should not include partial or placeholder code; all configuration, code, and tests must be in a stable, working form.
+
+**Constraints & Preferences**
+- Do not change the core behavior of business logic functions except where strictly necessary to support correct CI/coverage behavior and synchronization between configuration and [src/ci_matrix.py](src/ci_matrix.py).
+- Prefer minimal, targeted edits to existing configuration files and tests instead of large-scale refactors or restructurings.
+- Keep the supported Python versions defined in exactly one authoritative place in [src/ci_matrix.py](src/ci_matrix.py), and ensure [tox.ini](tox.ini) and [.github/workflows/tests.yml](.github/workflows/tests.yml) are derived from and consistent with that single source of truth.
+- Avoid adding new external dependencies unless absolutely required; if you must add any, they must be declared explicitly in [requirements.txt](requirements.txt) and justified by the task.
+- Do not introduce multi-turn conversational dependencies; assume you must complete all analysis and modifications in a single execution of these instructions.
+
+**Quality Gates**
+- All tests under [tests/](tests/) pass when running the chosen test command from the project root in an activated virtual environment.
+- The helper functions in [src/ci_matrix.py](src/ci_matrix.py) report the same set of supported versions as the source-of-truth list and match the versions encoded in both [tox.ini](tox.ini) and [.github/workflows/tests.yml](.github/workflows/tests.yml).
+- The new or updated test(s) that explicitly check for Python 3.10 in the CI configuration pass and would fail if Python 3.10 were removed from either [tox.ini](tox.ini) or [.github/workflows/tests.yml](.github/workflows/tests.yml).
+- The instructions in [README.md](README.md) have been validated against the actual red → green workflow, and following them from a clean environment leads to a fully passing test suite without additional undocumented steps.
+- The final code and configuration strictly adhere to the constraints listed above, and no step of the process relies on further user interaction or additional clarification.
