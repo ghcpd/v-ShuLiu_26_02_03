@@ -27,3 +27,15 @@ def test_helpers_can_read_configs():
 
     assert gha_versions
     assert tox_versions
+
+
+def test_python_310_in_tox_config():
+    # Explicit check that Python 3.10 is present in tox.ini
+    tox_versions = read_tox_versions()
+    assert "3.10" in tox_versions
+
+
+def test_python_310_in_github_actions():
+    # Explicit check that Python 3.10 is present in GitHub Actions workflow
+    gha_versions = read_github_actions_versions()
+    assert "3.10" in gha_versions
